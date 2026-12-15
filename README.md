@@ -108,9 +108,10 @@ class MyCarrierProvider(ShippingProvider):
 
 - `context` holds the shipment to quote or book: `pickup_address`, `delivery_address`, `pickup_contact`, `delivery_contact`, `parcels`, `description_of_content`, `pickup_date`, `value_of_goods`, `delivery_company_name`, and `doc`, the Shipment, for fields your app adds to it (a cash-on-delivery amount, a parcel locker). Each provider gets a copy of its own.
 - Keys of your own in a rate, such as `service_id`, come back to `create_shipment` in `service`. It is the rate as the browser sent it back, so don't rely on its price.
+- A rate without a `total_price` is listed after the priced ones, with `quote_error_title` as the reason (and `quote_error_description` as its tooltip), and can't be booked.
 - `get_labels` and `get_tracking_data` are optional. Labels can be PDF contents, which are attached to the Shipment, or URLs. `tracking_status` is one of In Progress, Delivered, Returned or Lost; any other value is stored as In Progress, with the text in Tracking Status Info.
 - Throw (`frappe.throw`) in `get_rates` for a problem the user can fix: the message is shown along with the other providers' rates. Any other error is logged, and the other providers' rates are still shown.
-- Override `is_enabled(context)` for settings that differ per company, and keep `__init__` cheap: providers are made for every call.
+- Override `is_enabled(context)` for settings that differ per company, and keep `__init__` cheap: providers are made for every call. The daily tracking update skips the Shipments of a provider whose `settings_doctype` isn't enabled.
 - `show_error_alert` and `get_tracking_url` (in `erpnext_shipping.erpnext_shipping.utils`) help with errors and tracking links, and `set_tracking_data` (in `erpnext_shipping.erpnext_shipping.shipping`) stores tracking that reaches your app another way, such as a webhook.
 
 The types and docstrings in `erpnext_shipping/erpnext_shipping/providers.py` describe each method in full.
