@@ -29,12 +29,17 @@ class ServiceRate(TypedDict):
 	"""
 	A service a provider offers for a shipment, as `get_rates` returns it. Keys of its own that a provider adds
 	come back to its `create_shipment` with the rate the user picked.
+
+	A service without a price (no `total_price`, or None) is listed after the priced ones, with
+	`quote_error_title` as the reason and `quote_error_description` as its tooltip, and can't be booked.
 	"""
 
 	carrier: str
 	service_name: str
-	total_price: float
-	currency: str
+	total_price: NotRequired[float | None]
+	currency: NotRequired[str]
+	quote_error_title: NotRequired[str]
+	quote_error_description: NotRequired[str]
 	# Set by this app
 	service_provider: NotRequired[str]
 	is_preferred: NotRequired[int]

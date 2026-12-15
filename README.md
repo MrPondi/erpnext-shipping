@@ -34,6 +34,22 @@ For the 'compare shipping rates' feature to work as expected, you need to genera
 
 ![LetMeShip 2020-08-05 09-54-28](https://user-images.githubusercontent.com/17470909/89377411-500c4f80-d724-11ea-8fe5-b11fec2a5c27.png)
 
+### Company Name on the Label
+
+The **SendCloud** and **LetMeShip** settings have the checkbox _Use Party Name as Company Name_. It decides what is printed as the recipient's company name on the shipping label:
+
+- **Checked:** the name of the **Customer**, **Supplier** or **Company** selected as recipient in the **Shipment**. If the **Shipment** has no recipient linked, the address title is used instead.
+- **Unchecked:** the _Address Title_ of the delivery address.
+
+If you don't change this setting, each provider keeps its previous behavior:
+
+| Provider | Default | Printed company name |
+|---|---|---|
+| SendCloud | unchecked | _Address Title_ of the delivery address |
+| LetMeShip | checked | Name of the recipient party |
+
+Existing sites get the same defaults on update, so labels don't change unless you change the setting.
+
 ### Fetch Shipping Rates
 ![core2](https://user-images.githubusercontent.com/17470909/89377460-70d4a500-d724-11ea-8550-a2813b936651.gif)
 
@@ -92,9 +108,10 @@ class MyCarrierProvider(ShippingProvider):
 
 - `context` holds the shipment to quote or book: `pickup_address`, `delivery_address`, `pickup_contact`, `delivery_contact`, `parcels`, `description_of_content`, `pickup_date`, `value_of_goods`, `delivery_company_name`, and `doc`, the Shipment, for fields your app adds to it (a cash-on-delivery amount, a parcel locker). Each provider gets a copy of its own.
 - Keys of your own in a rate, such as `service_id`, come back to `create_shipment` in `service`. It is the rate as the browser sent it back, so don't rely on its price.
+- A rate without a `total_price` is listed after the priced ones, with `quote_error_title` as the reason (and `quote_error_description` as its tooltip), and can't be booked.
 - `get_labels` and `get_tracking_data` are optional. Labels can be PDF contents, which are attached to the Shipment, or URLs. `tracking_status` is one of In Progress, Delivered, Returned or Lost; any other value is stored as In Progress, with the text in Tracking Status Info.
 - Throw (`frappe.throw`) in `get_rates` for a problem the user can fix: the message is shown along with the other providers' rates. Any other error is logged, and the other providers' rates are still shown.
-- Override `is_enabled(context)` for settings that differ per company, and keep `__init__` cheap: providers are made for every call.
+- Override `is_enabled(context)` for settings that differ per company, and keep `__init__` cheap: providers are made for every call. The daily tracking update skips the Shipments of a provider whose `settings_doctype` isn't enabled.
 - `show_error_alert` and `get_tracking_url` (in `erpnext_shipping.erpnext_shipping.utils`) help with errors and tracking links, and `set_tracking_data` (in `erpnext_shipping.erpnext_shipping.shipping`) stores tracking that reaches your app another way, such as a webhook.
 
 The types and docstrings in `erpnext_shipping/erpnext_shipping/providers.py` describe each method in full.

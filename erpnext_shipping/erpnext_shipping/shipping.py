@@ -74,9 +74,13 @@ def fetch_shipping_rates(
 		shipment_prices += prices
 
 	shipment_prices = match_parcel_service_type_carrier(shipment_prices, "carrier", "service_name")
-	shipment_prices = [item for item in shipment_prices if "total_price" in item]
-	shipment_prices = sorted(shipment_prices, key=lambda k: k["total_price"])
-	return shipment_prices
+	return sorted(shipment_prices, key=price_sort_key)
+
+
+def price_sort_key(service):
+	"""Sort priced services by price, services without a price last."""
+	has_no_price = service.get("total_price") is None
+	return (has_no_price, service.get("total_price") or 0)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -105,6 +109,9 @@ def create_shipment(
 		delivery_notes = []
 
 	service_info = json.loads(service_data)
+	if service_info.get("total_price") is None:
+		frappe.throw(_("Shipping services without a price cannot be booked."))
+
 	provider = get_provider(service_info.get("service_provider"))
 	context = ShipmentContext(
 		pickup_from_type=pickup_from_type,

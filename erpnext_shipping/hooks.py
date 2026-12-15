@@ -150,3 +150,8 @@ shipping_providers = {
 	"LetMeShip": "erpnext_shipping.erpnext_shipping.doctype.letmeship.letmeship.LetMeShipProvider",
 	"SendCloud": "erpnext_shipping.erpnext_shipping.doctype.sendcloud.sendcloud.SendCloudProvider",
 }
+
+# Translation
+# ------------
+# List of apps whose translatable strings should be excluded from this app's translations.
+ignore_translatable_strings_from = ["frappe", "erpnext"]

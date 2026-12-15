@@ -24,8 +24,25 @@ from erpnext_shipping.erpnext_shipping.test_shipping import make_delivery_note
 ERPNEXT_MAKE_SHIPMENT = "erpnext.stock.doctype.delivery_note.delivery_note.make_shipment"
 
 
+def make_masters():
+	"""
+	The UOMs and the Item Group the tests' Items use. A site ERPNext's setup wizard never ran on, as CI's,
+	has none of them.
+	"""
+	if not frappe.db.exists("Item Group", "All Item Groups"):
+		frappe.get_doc(
+			{"doctype": "Item Group", "item_group_name": "All Item Groups", "is_group": 1}
+		).insert()
+	if not frappe.db.exists("UOM Category", "Mass"):
+		frappe.get_doc({"doctype": "UOM Category", "category_name": "Mass"}).insert()
+	for uom in ("Nos", "Kg", "Gram"):
+		if not frappe.db.exists("UOM", uom):
+			frappe.get_doc({"doctype": "UOM", "uom_name": uom}).insert()
+
+
 def make_item(item_name: str, is_stock_item: int = 1, **values) -> str:
 	"""An Item, with the package and weight given as values"""
+	make_masters()
 	item = frappe.get_doc(
 		{
 			"doctype": "Item",
@@ -135,6 +152,7 @@ class TestPickupDate(IntegrationTestCase):
 class TestParcels(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
+		make_masters()
 		if not get_uom_conv_factor("Gram", "Kg"):
 			frappe.get_doc(
 				{
