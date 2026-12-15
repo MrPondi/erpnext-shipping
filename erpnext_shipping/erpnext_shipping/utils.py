@@ -132,21 +132,42 @@ def update_tracking_info_daily():
 
 	Also Updates the related Delivery Notes.
 	"""
+	from erpnext_shipping.erpnext_shipping.providers import get_providers
 	from erpnext_shipping.erpnext_shipping.shipping import update_tracking
+
+	# A Shipment of a disabled provider can't be updated: it would log an error each day. A provider whose
+	# settings DocType is disabled is skipped, as its default `is_enabled` does.
+	enabled_providers = [
+		provider.name
+		for provider in get_providers()
+		if not provider.settings_doctype or frappe.db.get_single_value(provider.settings_doctype, "enabled")
+	]
+	if not enabled_providers:
+		return
 
 	shipments = frappe.get_all(
 		"Shipment",
 		filters={
 			"docstatus": 1,
 			"status": "Booked",
+			"service_provider": ["in", enabled_providers],
 			"shipment_id": ["!=", ""],
 			"tracking_status": ["!=", "Delivered"],
 		},
 		pluck="name",
 	)
 	for shipment in shipments:
-		# One Shipment that fails, e.g. as its provider was disabled since, doesn't stop the others
+		# One Shipment that fails doesn't stop the others, and leaves nothing half written
+		frappe.db.savepoint("update_tracking")
 		try:
 			update_tracking(shipment)
 		except Exception:
-			frappe.log_error(title=f"Tracking of Shipment {shipment} could not be updated")
+			frappe.db.rollback(save_point="update_tracking")
+			frappe.log_error(
+				title=f"Tracking update failed for Shipment {shipment}",
+				reference_doctype="Shipment",
+				reference_name=shipment,
+			)
+
+		# Release the row locks before the request for the next shipment.
+		frappe.db.commit()  # nosemgrep
