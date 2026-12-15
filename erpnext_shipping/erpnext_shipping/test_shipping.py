@@ -352,7 +352,8 @@ class TestShippingRates(IntegrationTestCase):
 
 		self.assertEqual(
 			[(rate.service_provider, rate.service_name) for rate in rates],
-			[("DHL", "Express"), ("DHL", "Paket")],
+			# A service without a price is listed last, to be seen but not booked
+			[("DHL", "Express"), ("DHL", "Paket"), ("DHL", "On request")],
 		)
 		# The provider's own keys come back to it when the rate is booked
 		self.assertEqual(rates[0].service_id, "09")
@@ -363,7 +364,7 @@ class TestShippingRates(IntegrationTestCase):
 			{"Error": path(ErrorProvider), "Throwing": path(ThrowingProvider), "DHL": path(CarrierProvider)}
 		)
 
-		self.assertEqual(len(rates), 2)
+		self.assertEqual(len(rates), 3)
 		show_error_alert.assert_called_once_with("fetching Error prices")
 		self.assertIn("No service to this country", str(frappe.local.message_log))
 
@@ -372,7 +373,7 @@ class TestShippingRates(IntegrationTestCase):
 			{"Malformed": path(MalformedProvider), "DHL": path(CarrierProvider)}
 		)
 
-		self.assertEqual(len(rates), 2)
+		self.assertEqual(len(rates), 3)
 		show_error_alert.assert_called_once_with("fetching Malformed prices")
 
 	def test_each_provider_gets_a_copy_of_the_shipment(self):
@@ -509,6 +510,8 @@ class TestShippingBooking(IntegrationTestCase):
 		with (
 			self.patch_hooks({"shipping_providers": self.providers}),
 			patch.object(frappe, "log_error") as log_error,
+			# The job commits after each shipment. Keep the test data in the test transaction.
+			patch.object(frappe.db, "commit"),
 		):
 			update_tracking_info_daily()
 
